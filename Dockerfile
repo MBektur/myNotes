@@ -1,5 +1,3 @@
-# syntax=docker.io/dockerfile:1
-
 FROM node:22-alpine AS base
 
 # 1. Install dependencies only when needed
