@@ -18,9 +18,10 @@ function resolveVersion(): string {
   const [major, minor] = pkg.version.split(".");
   return `${major}.${minor}.${count}`;
 }
-const sha = process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? git("rev-parse --short HEAD") ?? "";
+const sha = process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? process.env.SOURCE_COMMIT?.slice(0, 7) ?? git("rev-parse --short HEAD") ?? "";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   env: { NEXT_PUBLIC_APP_VERSION: resolveVersion(), NEXT_PUBLIC_APP_COMMIT: sha },
   /* config options here */
   cacheComponents: true,
