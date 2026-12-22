@@ -23,7 +23,23 @@ const sha = process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? process.env.SOURC
 const nextConfig: NextConfig = {
   output: "standalone",
   env: { NEXT_PUBLIC_APP_VERSION: resolveVersion(), NEXT_PUBLIC_APP_COMMIT: sha },
-  /* config options here */
+  // Clickjacking: bashqa saytlar iframe'ge alalmaydu. Öz sahipimiz (PDF körüsh) ochuq; OAuth izin ekrani héch yerde.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      ],
+    },
+    {
+      source: "/oauth/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Frame-Options", value: "DENY" },
+      ],
+    },
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

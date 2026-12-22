@@ -1,48 +1,6 @@
 import { supabase } from "./supabase/client"
 import type { ScheduleData } from "./schedule-csv"
-import type { Lesson, Person } from "./schedule-data"
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-const personFromRow = (r: any): Person => ({
-  id: r.id,
-  name: r.name,
-  color: r.color,
-  avail: r.avail ?? {},
-  travelMin: r.travel_min ?? undefined,
-})
-const personToRow = (p: Person) => ({
-  id: p.id,
-  name: p.name,
-  color: p.color,
-  avail: p.avail ?? {},
-  travel_min: p.travelMin ?? null,
-})
-const lessonFromRow = (r: any): Lesson => ({
-  id: r.id,
-  personId: r.person_id,
-  day: r.day,
-  start: r.start_t,
-  end: r.end_t,
-  subject: r.subject,
-  from: r.from_d,
-  to: r.to_d,
-  exclude: r.exclude?.length ? r.exclude : undefined,
-  flexible: r.flexible || undefined,
-  note: r.note ?? undefined,
-})
-const lessonToRow = (l: Lesson) => ({
-  id: l.id,
-  person_id: l.personId,
-  day: l.day,
-  start_t: l.start,
-  end_t: l.end,
-  subject: l.subject,
-  from_d: l.from,
-  to_d: l.to,
-  exclude: l.exclude ?? [],
-  flexible: l.flexible ?? false,
-  note: l.note ?? null,
-})
+import { lessonFromRow, lessonToRow, personFromRow, personToRow } from "./schedule-map"
 
 const CHUNK = 100
 const chunks = <T,>(a: T[]) =>

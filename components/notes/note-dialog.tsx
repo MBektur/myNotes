@@ -27,7 +27,7 @@ import { useWorkspaces } from "@/lib/workspaces-store"
 import { RichTextarea } from "./rich-textarea"
 import { WorkspaceEditor } from "./workspace-editor"
 import { ReminderEditor } from "./reminder-editor"
-import { deleteBlobs, putBlob, useBlobUrl } from "@/lib/blobs"
+import { deleteUnusedBlobs, putBlob, useBlobUrl } from "@/lib/blobs"
 import { compressImage } from "@/lib/image"
 import {
   NOTE_COLORS,
@@ -79,7 +79,7 @@ function AttachmentThumb({
   pending?: File
   onRemove: () => void
 }) {
-  const url = useBlobUrl(a.id, pending)
+  const url = useBlobUrl(a, pending)
   return (
     <div className="group relative size-20 overflow-hidden rounded-lg border bg-muted">
       {a.kind === "image" ? (
@@ -110,7 +110,7 @@ function NoteForm({
   target: NonNullable<DialogTarget>
   onClose: () => void
 }) {
-  const { notes, add, update } = useNotes()
+  const { notes, all, add, update } = useNotes()
   const n = target.note
   const [title, setTitle] = React.useState(n?.title ?? "")
   const [content, setContent] = React.useState(n?.content ?? "")
@@ -209,7 +209,7 @@ function NoteForm({
       return
     }
     const keep = new Set(attachments.map((a) => a.id))
-    deleteBlobs((n?.attachments ?? []).filter((a) => !keep.has(a.id)).map((a) => a.id))
+    if (n) void deleteUnusedBlobs((n.attachments ?? []).filter((a) => !keep.has(a.id)), n.id, all)
     if (n) update(n.id, data)
     else add(data)
     toast.success(t.form.saved)

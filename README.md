@@ -20,6 +20,7 @@
 - [Getting started](#getting-started)
 - [Supabase setup](#supabase-setup)
 - [Push reminders](#push-reminders)
+- [AI connection (MCP)](#ai-connection-mcp)
 - [How it works](#how-it-works)
 - [Languages and RTL](#languages-and-rtl)
 - [Project structure](#project-structure)
@@ -129,6 +130,7 @@ npm run dev                    # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase → *Project Settings → API* → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | The **anon / public** key only. Never put the `service_role` key here — it bypasses RLS |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | for push | Generate a pair with `npx web-push generate-vapid-keys`. Only the **public** key goes here |
+| `APP_URL` | for MCP | Public address of the app without a trailing slash, e.g. `https://notes.example.com`. Read at **run time** (not a build argument) |
 
 Without the Supabase variables the app shows the sign-in screen with a "not configured" message.
 
@@ -148,6 +150,7 @@ Without the Supabase variables the app shows the sign-in screen with a "not conf
 | `0006_note_reminders.sql` | Per-note alarms (`notes.reminders`) and log cleanup |
 | `0007_email_exists.sql` | `email_exists()` so the password-reset form can tell whether an account exists |
 | `0008_rls_initplan.sql` | Faster RLS policies (`(select auth.uid())` is evaluated once per query) |
+| `0009_mcp_oauth.sql` | Limits what connected AI apps can do: no permanent deletes, read-only schedule and workspaces |
 
 The browser client uses only the anon key. Every table has RLS, so a user can read and write **only their own rows**; attachments live in `attachments/{user_id}/{attachment_id}`.
 
@@ -175,6 +178,20 @@ supabase secrets set \
 From the app: sidebar → **Reminders** → turn notifications on, pick the days and time, and press *Send a test notification*. On iPhone, add the app to the Home Screen first (iOS only delivers web push to installed web apps).
 
 > `due.ts` and `occurrence.ts` are shared between the Edge Function and the browser, so they **must stay import-free**.
+
+## AI connection (MCP)
+
+Claude, Gemini CLI, ChatGPT, Cursor and other MCP clients can work with your notes: *"What do I have today?"*, *"Add this for tomorrow"*, *"Mark it as done"*. The address is `https://<your-app>/mcp`; steps for each app are on the **AI connection** page (`/connect`).
+
+Users sign in and press *Allow*; there are no API keys. Supabase Auth's OAuth 2.1 server (beta) issues the tokens and RLS applies to every request. AI apps can archive notes but cannot delete them permanently.
+
+Setup, **in this order**:
+
+1. Run `0009_mcp_oauth.sql`. Until it has run, a connected app would have the user's full table rights.
+2. Set `APP_URL` on the host and deploy.
+3. *Authentication → URL Configuration*: the **Site URL** must be the app's address.
+4. *JWT signing keys*: use an asymmetric key (ES256 or RS256).
+5. *Authentication → OAuth Server*: enable it, set the authorization path to `/oauth/consent` and allow dynamic client registration.
 
 ## How it works
 
@@ -224,6 +241,7 @@ docs/screenshots/       README images (ug / en / tr)
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint |
 | `node --test supabase/functions/send-reminders/*.test.ts` | Unit tests for the reminder logic (needs Node 22.18+ or 23.6+, which run TypeScript directly) |
+| `node --test lib/*.test.ts lib/mcp/*.test.ts lib/server/*.test.ts` | Unit tests for the MCP tools, token checks and safe URL fetching |
 
 There is no test runner configured for the front end.
 

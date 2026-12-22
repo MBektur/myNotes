@@ -142,7 +142,7 @@ function AttachmentViewer({
 }
 
 function ImageItem({ a }: { a: Attachment }) {
-  const url = useBlobUrl(a.id)
+  const url = useBlobUrl(a)
   const [open, setOpen] = React.useState(false)
   if (!url) return <div className="aspect-video animate-pulse rounded-lg bg-muted" />
   return (
@@ -157,7 +157,7 @@ function ImageItem({ a }: { a: Attachment }) {
 }
 
 function PdfItem({ a }: { a: Attachment }) {
-  const url = useBlobUrl(a.id)
+  const url = useBlobUrl(a)
   const [open, setOpen] = React.useState(false)
   const kb = Math.max(1, Math.round(a.size / 1024))
   return (

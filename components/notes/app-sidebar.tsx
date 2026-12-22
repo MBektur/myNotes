@@ -62,6 +62,7 @@ export function AppSidebar({
     { href: "/calendar", emoji: "📅", label: t.dashboard.calendarNav, active: pathname.startsWith("/calendar") },
     { href: "/schedule", emoji: "🗓️", label: t.schedule.nav, active: pathname.startsWith("/schedule") },
     { href: "/archive", emoji: "📦", label: t.archive.nav, active: pathname.startsWith("/archive"), badge: archivedCount },
+    { href: "/connect", emoji: "🤖", label: t.ai.nav, active: pathname.startsWith("/connect") },
     { href: "/about", emoji: "💜", label: t.about.nav, active: pathname.startsWith("/about") },
   ]
 

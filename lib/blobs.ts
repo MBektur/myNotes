@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
+import { displayType } from "./blob-type"
 import { currentUserId, supabase } from "./supabase/client"
+import type { Attachment, Note } from "./types"
 
 /** Resim/PDF fayllar Supabase Storage'da saqlinidu; IndexedDB peqet kesh. Xatire peqet metadata'ni saqlaydu. */
 const DB = "mynotes-files"
@@ -56,7 +58,13 @@ export async function fetchBlob(id: string): Promise<Blob | undefined> {
   return data
 }
 
-export async function deleteBlobs(ids: string[]) {
+/** Bashqa not ishlitiwatqan fayllar qalidu: yat bir not bizning faylimizni körsitip, uni öchürgüzüwetmisun. */
+export async function deleteUnusedBlobs(removed: Attachment[], noteId: string, all: Note[]) {
+  const used = new Set(all.filter((n) => n.id !== noteId).flatMap((n) => n.attachments?.map((a) => a.id) ?? []))
+  await deleteBlobs(removed.map((a) => a.id).filter((id) => !used.has(id)))
+}
+
+async function deleteBlobs(ids: string[]) {
   if (!ids.length) return
   try {
     const paths = await Promise.all(ids.map(path))
@@ -74,23 +82,42 @@ export async function deleteBlobs(ids: string[]) {
   }
 }
 
+const toDataUrl = (b: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(r.result as string)
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(b)
+  })
+
+/**
+ * Körsitish adrési. blob: URL sayt namidin ijra bolidu, saqlanghan tipqa bolsa ishen'gili bolmaydu (AI istemchi
+ * Storage'gha biwasite yazalaydu): HTML héchqachan ijra bolmisun. SVG data: bilen (ayrim origin) körsitilidu.
+ */
+async function displayUrl(b: Blob, kind: Attachment["kind"]): Promise<string> {
+  const type = displayType(b.type, kind)
+  const safe = new Blob([b], { type })
+  return type === "image/svg+xml" ? toDataUrl(safe) : URL.createObjectURL(safe)
+}
+
 /** Fayl üchün object URL. `pending` bolsa (téxi saqlanmighan) shuni, bolmisa IndexedDB'dan oquydu. */
-export function useBlobUrl(id: string, pending?: Blob): string | null {
+export function useBlobUrl({ id, kind }: Pick<Attachment, "id" | "kind">, pending?: Blob): string | null {
   const [url, setUrl] = React.useState<string | null>(null)
   React.useEffect(() => {
     let revoked = false
     let created: string | null = null
-    const set = (b?: Blob) => {
+    const set = async (b?: Blob) => {
       if (!b || revoked) return
-      created = URL.createObjectURL(b)
-      setUrl(created)
+      const next = await displayUrl(b, kind)
+      if (revoked) return URL.revokeObjectURL(next)
+      created = next
+      setUrl(next)
     }
-    if (pending) set(pending)
-    else fetchBlob(id).then(set).catch(() => {})
+    Promise.resolve(pending ?? fetchBlob(id)).then(set).catch(() => {})
     return () => {
       revoked = true
       if (created) URL.revokeObjectURL(created)
     }
-  }, [id, pending])
+  }, [id, kind, pending])
   return url
 }

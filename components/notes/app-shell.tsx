@@ -171,6 +171,7 @@ function Inner({ children }: { children: React.ReactNode }) {
     setTarget({ status, deadline, workspaceId: filters.workspaces.length === 1 ? filters.workspaces[0] : undefined })
   const onNotesPage = pathname.startsWith("/notes")
   const onAbout = pathname.startsWith("/about")
+  const onConnect = pathname.startsWith("/connect")
   const onSchedule = pathname.startsWith("/schedule")
   const onArchive = pathname.startsWith("/archive")
 
@@ -196,8 +197,8 @@ function Inner({ children }: { children: React.ReactNode }) {
         <SidebarInset className="app-bg min-w-0 bg-transparent">
           <div className="flex flex-1 flex-col gap-4 p-4 pb-32 md:p-6">
             <AppHeader
-              title={onNotesPage ? t.notes : onArchive ? t.archive.title : onSchedule ? t.schedule.title : onAbout ? t.about.title : pathname.startsWith("/calendar") ? t.calendar.title : t.dashboard.greeting}
-              subtitle={onNotesPage ? t.notesSubtitle : onArchive ? t.archive.subtitle : onSchedule ? t.schedule.subtitle : onAbout ? t.about.subtitle : pathname.startsWith("/calendar") ? t.calendar.subtitle : t.dashboard.subtitle}
+              title={onNotesPage ? t.notes : onArchive ? t.archive.title : onSchedule ? t.schedule.title : onAbout ? t.about.title : onConnect ? t.ai.title : pathname.startsWith("/calendar") ? t.calendar.title : t.dashboard.greeting}
+              subtitle={onNotesPage ? t.notesSubtitle : onArchive ? t.archive.subtitle : onSchedule ? t.schedule.subtitle : onAbout ? t.about.subtitle : onConnect ? t.ai.subtitle : pathname.startsWith("/calendar") ? t.calendar.subtitle : t.dashboard.subtitle}
               overdue={notes.filter(isOverdue).length}
               onBell={() => {
                 setFilters({ ...emptyFilters, deadline: "overdue" })

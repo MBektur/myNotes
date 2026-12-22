@@ -20,6 +20,7 @@
 - [Kurulum](#kurulum)
 - [Supabase kurulumu](#supabase-kurulumu)
 - [Push hatırlatmalar](#push-hatırlatmalar)
+- [AI bağlantısı (MCP)](#ai-bağlantısı-mcp)
 - [Nasıl çalışır?](#nasıl-çalışır)
 - [Diller ve RTL](#diller-ve-rtl)
 - [Proje yapısı](#proje-yapısı)
@@ -129,6 +130,7 @@ npm run dev                    # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | evet | Supabase → *Project Settings → API* → Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | evet | Yalnızca **anon / public** anahtar. `service_role` anahtarını buraya asla koyma — RLS'yi aşar |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | push için | `npx web-push generate-vapid-keys` ile çift üret. Buraya yalnızca **public** anahtar yazılır |
+| `APP_URL` | MCP için | Uygulamanın dış adresi, sonunda `/` olmadan, ör. `https://notes.example.com`. **Çalışma anında** okunur (build argümanı değildir) |
 
 Supabase değişkenleri yoksa uygulama "yapılandırılmamış" uyarısıyla giriş ekranını gösterir.
 
@@ -148,6 +150,7 @@ Supabase değişkenleri yoksa uygulama "yapılandırılmamış" uyarısıyla gir
 | `0006_note_reminders.sql` | Not başına alarmlar (`notes.reminders`) ve günlük temizliği |
 | `0007_email_exists.sql` | Şifre sıfırlama formunun hesap olup olmadığını söyleyebilmesi için `email_exists()` |
 | `0008_rls_initplan.sql` | Daha hızlı RLS politikaları (`(select auth.uid())` sorgu başına bir kez hesaplanır) |
+| `0009_mcp_oauth.sql` | Bağlanan AI uygulamalarının yetkisini sınırlar: kalıcı silme yok, ders programı ve workspace'ler salt okunur |
 
 Tarayıcı istemcisi yalnızca anon anahtarı kullanır. Her tabloda RLS vardır; kullanıcı **yalnızca kendi satırlarını** okuyup yazabilir. Ekler `attachments/{user_id}/{attachment_id}` yolunda tutulur.
 
@@ -175,6 +178,20 @@ supabase secrets set \
 Uygulamada: kenar çubuğu → **Hatırlatmalar** → bildirimleri aç, günleri ve saati seç, *Test bildirimi gönder*'e bas. iPhone'da önce uygulamayı Ana Ekran'a ekle (iOS web push'u yalnızca yüklü web uygulamalarına iletir).
 
 > `due.ts` ve `occurrence.ts` Edge Function ile tarayıcı arasında paylaşılır; bu yüzden **hiçbir import içermemelidir**.
+
+## AI bağlantısı (MCP)
+
+Claude, Gemini CLI, ChatGPT, Cursor ve diğer MCP istemcileri notlarınla çalışabilir: *"Bugün ne işim var?"*, *"Bunu yarına ekle"*, *"Bitti yap"*. Adres `https://<uygulaman>/mcp`; her uygulamanın adımları **Yapay zekâ** sayfasındadır (`/connect`).
+
+Kullanıcı giriş yapıp *İzin ver* der; API anahtarı yoktur. Token'ları Supabase Auth'un OAuth 2.1 sunucusu (beta) verir ve her istekte RLS geçerlidir. AI uygulamaları notları arşivleyebilir ama kalıcı olarak silemez.
+
+Kurulum, **bu sırayla**:
+
+1. `0009_mcp_oauth.sql` dosyasını çalıştır. Çalıştırılmadan bağlanan bir uygulama, kullanıcının tüm tablo yetkilerine sahip olur.
+2. Sunucuda `APP_URL` değişkenini ayarla ve yayınla.
+3. *Authentication → URL Configuration*: **Site URL** uygulamanın adresi olmalı.
+4. *JWT signing keys*: asimetrik anahtar (ES256 veya RS256) kullan.
+5. *Authentication → OAuth Server*: aç, authorization path olarak `/oauth/consent` yaz ve dynamic client registration'a izin ver.
 
 ## Nasıl çalışır?
 
@@ -224,6 +241,7 @@ docs/screenshots/       README görselleri (ug / en / tr)
 | `npm start` | Üretim derlemesini sunar |
 | `npm run lint` | ESLint |
 | `node --test supabase/functions/send-reminders/*.test.ts` | Hatırlatma mantığı birim testleri (TypeScript'i doğrudan çalıştıran Node 22.18+ veya 23.6+ gerekir) |
+| `node --test lib/*.test.ts lib/mcp/*.test.ts lib/server/*.test.ts` | MCP araçları, token doğrulama ve güvenli link indirme testleri |
 
 Ön yüz için yapılandırılmış bir test çalıştırıcısı yoktur.
 

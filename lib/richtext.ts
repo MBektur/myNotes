@@ -98,7 +98,7 @@ export function parseBlocks(text: string): Block[] {
 /** Aldin körüsh / sarlawha üchün: belgilerni élip tashlaydu. */
 export function stripMarkdown(text: string): string {
   return text
-    .replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, "")
+    .replace(/^[^\S\n]*(?:[-•]|\d+[.)])\s+/gm, "")
     .replace(/\*\*\*(\S(?:.*?\S)?)\*\*\*/g, "$1")
     .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
     .replace(/~~(\S(?:.*?\S)?)~~/g, "$1")

@@ -58,9 +58,16 @@ async function subsOf(userId: string): Promise<Sub[]> {
   return (data ?? []) as Sub[]
 }
 
+function tokenClaims(jwt: string): { client_id?: string } {
+  const part = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+  return JSON.parse(atob(part.padEnd(Math.ceil(part.length / 4) * 4, "=")))
+}
+
 async function runTest(jwt: string) {
   const { data, error } = await db.auth.getUser(jwt)
   if (error || !data.user) return json({ error: "unauthorized" }, 401)
+  // OAuth (AI ilova) token'i sinaq bildirishi yolliyalmaydu; imzani yuqirida getUser tekshürdi
+  if (tokenClaims(jwt).client_id) return json({ error: "forbidden" }, 403)
   const subs = await subsOf(data.user.id)
   if (!subs.length) return json({ sent: 0, reason: "no-subscription" })
   const ok = await pushTo(subs, testMessage)

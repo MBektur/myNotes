@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { deleteBlobs } from "./blobs"
+import { deleteUnusedBlobs } from "./blobs"
 import { demoNotes } from "./demo"
 import { t } from "./i18n"
 import { hasLegacyData, markMigrated, readLegacySchedule, uploadLegacyNotes } from "./migrate"
@@ -12,19 +12,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js"
 import { readCache, writeCache } from "./cache"
 import { currentUserId, supabase } from "./supabase/client"
 import { newId, type Note, type Status } from "./types"
-import { ug } from "./ug"
-
-const u = (s?: string) => (s === undefined ? s : ug(s))
-export function normalizeNote<T extends Partial<Note>>(n: T): T {
-  const out: Partial<Note> = { ...n }
-  if ("title" in n) out.title = u(n.title)
-  if ("content" in n) out.content = u(n.content)
-  if ("category" in n) out.category = u(n.category)
-  if (n.tags) out.tags = n.tags.map((x) => ug(x))
-  if (n.links) out.links = n.links.map((l) => ({ ...l, label: u(l.label) }))
-  if (n.checklist) out.checklist = n.checklist.map((c) => ({ ...c, text: ug(c.text) }))
-  return out as T
-}
+import { normalizeNote } from "./normalize"
 
 type Action =
   | { type: "hydrate"; notes: Note[] }
@@ -341,7 +329,7 @@ export function NotesProvider({ children }: { children: React.ReactNode }) {
       archive: (id) => dispatch({ type: "update", id, patch: { archivedAt: new Date().toISOString() } }),
       restore: (id) => dispatch({ type: "update", id, patch: { archivedAt: undefined } }),
       remove: (id) => {
-        deleteBlobs(notes.find((n) => n.id === id)?.attachments?.map((a) => a.id) ?? [])
+        void deleteUnusedBlobs(notes.find((n) => n.id === id)?.attachments ?? [], id, notes)
         dispatch({ type: "remove", id })
       },
       move: (id, status) => dispatch({ type: "move", id, status }),
